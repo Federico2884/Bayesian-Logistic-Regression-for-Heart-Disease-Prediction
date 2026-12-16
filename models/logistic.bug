@@ -1,0 +1,9 @@
+model {
+  for (j in 1:K) {
+    theta[j] ~ dnorm(0, precision[j])
+  }
+  for (i in 1:N) {
+    logit(p[i]) <- inprod(X[i, 1:K], theta[1:K])
+    y[i] ~ dbern(p[i])
+  }
+}
