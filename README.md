@@ -11,7 +11,18 @@ compiled by fedesoriano.
 The reference run used R 4.6.1, JAGS 5.0.2 with the glm module, rjags 5.6
 and coda 0.19-4.1. Install JAGS first, then run
 `install.packages(c("rjags", "coda"))` in R. Extract the original Kaggle
-`heart.csv` to `data/heart.csv`. Run these commands from the repository root.
+`heart.csv` to `data/heart.csv`.
+
+In RStudio, open [HeartDisease.Rproj](HeartDisease.Rproj) and run the following
+in the R console with the repository root as the working directory.
+
+```r
+source("R/prepare.R")
+source("R/train.R")
+source("R/diagnostics.R")
+```
+
+For a terminal run, use these commands from the repository root.
 
 ```sh
 Rscript --vanilla R/prepare.R
