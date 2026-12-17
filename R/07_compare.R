@@ -1,23 +1,28 @@
-source("R/fit.R")
+# 07 - Perbandingan model full dan reduced
+source("R/05_fit.R")
+
 suppressPackageStartupMessages(library(loo))
-evaluate <- function(name) {
-  y <- prepared$train$y
-  eta <- linear_predictor(name)
+
+evaluate = function(name){
+  y = prepared$train$y
+  eta = linear_predictor(name)
+
   # Log-likelihood pointwise Bernoulli-logit: log plogis((2y - 1) * eta), ukuran S x N.
-  ll <- t(plogis((2 * y - 1) * eta, log.p = TRUE))
-  fit_loo <- loo(ll, r_eff = relative_eff(exp(ll), chain_id = attr(eta, "chain")))
-  fit_waic <- waic(ll)
-  # DIC Spiegelhalter: Dbar + pD, pD = Dbar - D(theta_bar). Eta linear sehingga
-  # eta(theta_bar) = rata-rata eta.
-  deviance <- -2 * rowSums(ll)
-  d_hat <- -2 * sum(plogis((2 * y - 1) * rowMeans(eta), log.p = TRUE))
-  p_dic <- mean(deviance) - d_hat
+  ll = t(plogis((2 * y - 1) * eta, log.p = TRUE))
+  fit_loo = loo(ll, r_eff = relative_eff(exp(ll), chain_id = attr(eta, "chain")))
+  fit_waic = waic(ll)
+
+  # DIC Spiegelhalter menggunakan deviance rata-rata dan deviance pada rerata posterior.
+  deviance = -2 * rowSums(ll)
+  d_hat = -2 * sum(plogis((2 * y - 1) * rowMeans(eta), log.p = TRUE))
+  p_dic = mean(deviance) - d_hat
+
   # Data uji: peluang prediktif posterior P(y = 1) = rata-rata p atas draw.
-  y_test <- prepared$test$y
-  p_test <- rowMeans(plogis(linear_predictor(name, "test")))
-  n1 <- sum(y_test)
-  n0 <- length(y_test) - n1
-  est <- function(fit, row) fit$estimates[row, ]
+  y_test = prepared$test$y
+  p_test = rowMeans(plogis(linear_predictor(name, "test")))
+  n1 = sum(y_test)
+  n0 = length(y_test) - n1
+  est = function(fit, row) fit$estimates[row, ]
   list(loo = fit_loo, summary = data.frame(
     model = name,
     elpd_loo = est(fit_loo, "elpd_loo")[1], elpd_loo_se = est(fit_loo, "elpd_loo")[2],
@@ -32,12 +37,19 @@ evaluate <- function(name) {
     test_auc = (sum(rank(p_test)[y_test == 1]) - n1 * (n1 + 1) / 2) / (n1 * n0)
   ))
 }
-fits <- list(full = evaluate("full"), reduced = evaluate("reduced"))
-report <- do.call(rbind, lapply(fits, `[[`, "summary"))
+
+# Evaluasi kedua model
+fits = list(full = evaluate("full"), reduced = evaluate("reduced"))
+report = do.call(rbind, lapply(fits, `[[`, "summary"))
 print(report, row.names = FALSE, digits = 4)
 write.csv(report, "results/model_comparison.csv", row.names = FALSE)
-comparison <- as.data.frame(loo_compare(lapply(fits, `[[`, "loo")))
+
+# Perbandingan LOO
+comparison = as.data.frame(loo_compare(lapply(fits, `[[`, "loo")))
+
 # loo < 2.10 menyimpan nama model sebagai rownames.
-if (!"model" %in% names(comparison)) comparison$model <- rownames(comparison)
+if(!"model" %in% names(comparison)){
+  comparison$model = rownames(comparison)
+}
 print(comparison)
 write.csv(comparison[, c("model", "elpd_diff", "se_diff")], "results/loo_compare.csv", row.names = FALSE)

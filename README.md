@@ -13,27 +13,40 @@ coda 0.19-4.1 and loo 2.10.1. Install JAGS first, then run
 `install.packages(c("rjags", "coda", "loo"))` in R. Extract the original Kaggle
 `heart.csv` to `data/heart.csv`.
 
-In RStudio, open [HeartDisease.Rproj](HeartDisease.Rproj) and run the following
-in the R console with the repository root as the working directory.
+Open [HeartDisease.Rproj](HeartDisease.Rproj) in RStudio. The numbers show
+the order of the analysis. Two modules load automatically.
+
+| Module | Task |
+| --- | --- |
+| [01_eda.R](R/01_eda.R) | Read the data, split by class and summarize the training set. Loaded by 02. |
+| [02_prepare.R](R/02_prepare.R) | Impute missing values, encode categories and standardize predictors. |
+| [03_train.R](R/03_train.R) | Check priors and fit both models with JAGS. |
+| [04_diagnostics.R](R/04_diagnostics.R) | Check convergence and plot the chains. |
+| [05_fit.R](R/05_fit.R) | Compute linear predictors for each posterior draw. Loaded by 06 and 07. |
+| [06_ppc.R](R/06_ppc.R) | Run posterior predictive checks. |
+| [07_compare.R](R/07_compare.R) | Compare model fit and test predictions. |
+| [08_posterior.R](R/08_posterior.R) | Plot posterior densities and summarize odds ratios. |
+
+Run these six commands in the R console from the repository root.
 
 ```r
-source("R/prepare.R")
-source("R/train.R")
-source("R/diagnostics.R")
-source("R/ppc.R")
-source("R/compare.R")
-source("R/posterior.R")
+source("R/02_prepare.R")
+source("R/03_train.R")
+source("R/04_diagnostics.R")
+source("R/06_ppc.R")
+source("R/07_compare.R")
+source("R/08_posterior.R")
 ```
 
 For a terminal run, use these commands from the repository root.
 
 ```sh
-Rscript --vanilla R/prepare.R
-Rscript --vanilla R/train.R
-Rscript --vanilla R/diagnostics.R
-Rscript --vanilla R/ppc.R
-Rscript --vanilla R/compare.R
-Rscript --vanilla R/posterior.R
+Rscript --vanilla R/02_prepare.R
+Rscript --vanilla R/03_train.R
+Rscript --vanilla R/04_diagnostics.R
+Rscript --vanilla R/06_ppc.R
+Rscript --vanilla R/07_compare.R
+Rscript --vanilla R/08_posterior.R
 ```
 
 The [posterior draws](results/) and summaries are included. Run only the
@@ -147,7 +160,7 @@ ESS below 400. All parameters passed these sampling checks.
 
 ## Convergence diagnostics
 
-[diagnostics.R](R/diagnostics.R) also reports the coda diagnostics used in
+[04_diagnostics.R](R/04_diagnostics.R) also reports the coda diagnostics used in
 class. Gelman–Rubin uses all retained draws (`autoburnin = FALSE`) because
 burn-in was already discarded.
 
@@ -167,7 +180,7 @@ that the chain-averaged ACF reaches zero within about 5 to 10 lags.
 
 ## Posterior predictive check
 
-[ppc.R](R/ppc.R) draws one replicated label vector from each of the
+[06_ppc.R](R/06_ppc.R) draws one replicated label vector from each of the
 12,000 posterior draws. It then compares the observed positive fraction with
 the replicated fractions overall, within each binary column of the full
 design, and within deciles of the posterior mean probability. `ppp` is the
@@ -188,7 +201,7 @@ exercise angina, but 86% are positive.
 
 ## Model fit and comparison
 
-[compare.R](R/compare.R) computes the pointwise Bernoulli log-likelihood
+[07_compare.R](R/07_compare.R) computes the pointwise Bernoulli log-likelihood
 on the training data. The loo package gives PSIS-LOO and WAIC. DIC uses
 $\bar D + p_D$ with $p_D = \bar D - D(\bar\theta)$. The 184 held-out rows
 give an additional out-of-sample check using the posterior predictive
@@ -211,7 +224,7 @@ full model also has a higher log score, a lower Brier score and a higher AUC.
 
 ## Posterior distributions and odds ratios
 
-[posterior.R](R/posterior.R) writes density plots with the 95% credible
+[08_posterior.R](R/08_posterior.R) writes density plots with the 95% credible
 region shaded ([full](results/full_densities.png),
 [reduced](results/reduced_densities.png)). It also writes an
 [odds ratio table](results/odds_ratios.csv) with posterior medians, 50% and 95%
@@ -275,11 +288,11 @@ The sex and missing-cholesterol effects barely change.
 
 ```r
 library(coda)
-d <- readRDS("artifacts/prepared.rds")
-model <- "full"  # or "reduced"
-chains <- readRDS(paste0("results/", model, "_draws.rds"))
-theta <- as.matrix(chains)
-X <- cbind(intercept = 1, d$train$x[, d$features[[model]], drop = FALSE])
+d = readRDS("artifacts/prepared.rds")
+model = "full"  # or "reduced"
+chains = readRDS(paste0("results/", model, "_draws.rds"))
+theta = as.matrix(chains)
+X = cbind(intercept = 1, d$train$x[, d$features[[model]], drop = FALSE])
 stopifnot(identical(colnames(theta), colnames(X)))
 ```
 
